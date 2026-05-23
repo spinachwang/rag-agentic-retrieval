@@ -105,11 +105,27 @@ QUERY: SELECT * FROM products LIMIT 5"""
                 params["query"] = match.group(1).strip().rstrip(',').rstrip('"')
                 break
 
-        # Extract ANSWER
+        # Extract ANSWER - handle multi-line table format
+        answer_lines = []
+        in_answer_block = False
         for line in response.split("\n"):
-            line = line.strip()
-            if line.startswith("ANSWER:"):
-                params["answer"] = line.replace("ANSWER:", "").strip()
-                break
+            line_stripped = line.strip()
+            if line_stripped.startswith("ANSWER:"):
+                in_answer_block = True
+                answer_content = line_stripped.replace("ANSWER:", "").strip()
+                if answer_content:
+                    answer_lines.append(answer_content)
+            elif in_answer_block:
+                # If we hit another ACTION:, stop
+                if line_stripped.startswith("ACTION:"):
+                    break
+                # Don't break on empty lines - table might continue
+                answer_lines.append(line)
+
+        if answer_lines:
+            # Filter out empty lines at the end but keep table structure
+            while answer_lines and not answer_lines[-1].strip():
+                answer_lines.pop()
+            params["answer"] = "\n".join(answer_lines).strip()
 
         return {"action": action, "params": params}

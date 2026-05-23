@@ -69,18 +69,38 @@ class ReactController:
             params = action_info.get("params", {})
 
             logger.info(f"模型决定: {action}")
+            if params.get("query"):
+                logger.info(f"执行查询: {params['query']}")
 
             # 执行动作
-            if action == "finish":
+            if action == "finish" or action == "unknown":
+                # If action is unknown but there's an answer, treat as finish
                 answer = params.get("answer", "No answer provided")
+                if not answer or answer == "No answer provided":
+                    # Try to extract any text that looks like an answer
+                    if "共" in response or "有" in response or "以下是" in response:
+                        # Model gave a response without proper ACTION: format
+                        answer = response[:500]
+                    else:
+                        logger.warning(f"未处理的动作: {action}，且无有效回答")
+                        continue
+
                 logger.info(f"完成！迭代次数: {self.iteration}")
+                print("\n" + "="*60)
+                print("最终回答:")
+                print("="*60)
+                print(answer)
+                print("="*60)
                 return answer
 
             elif action.startswith("search_"):
                 self.actions_taken.append(action)
                 result = self._execute_search(action, params)
                 self.observations.append(result)
-                logger.info(f"观察添加到列表，当前共 {len(self.observations)} 条")
+                print(f"\n[迭代 {self.iteration}] 搜索结果:")
+                print("-"*40)
+                print(result[:500] if len(result) > 500 else result)
+                print("-"*40)
 
             else:
                 logger.warning(f"未处理的动作: {action}")
@@ -98,6 +118,7 @@ class ReactController:
         search_params = {k: v for k, v in params.items() if k != "query"}
 
         try:
+            logger.info(f"数据源: {source_name}, 查询: {query}")
             results = source.search(query, search_params if search_params else None)
             formatted = source.format_results(results)
             logger.info(f"搜索 {source_name}，找到 {len(results)} 条结果")

@@ -61,7 +61,11 @@ class ReactController:
                 logger.warning("模型无响应")
                 break
 
-            logger.debug(f"模型响应: {response[:200]}...")
+            print(f"\n{'='*60}")
+            print(f"[迭代 {self.iteration}] 模型思考过程:")
+            print(f"{'='*60}")
+            print(response)
+            print(f"{'='*60}")
 
             # 解析动作
             action_info = self.model_client.parse_action(response)

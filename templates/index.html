@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG Agentic Retrieval</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>RAG Agentic Retrieval</h1>
+            <div class="status" id="status">
+                <span class="status-dot"></span>
+                <span class="status-text">Ready</span>
+            </div>
+        </header>
+
+        <main>
+            <section class="query-section">
+                <div class="input-group">
+                    <textarea
+                        id="queryInput"
+                        placeholder="请输入您的问题..."
+                        rows="3"
+                    ></textarea>
+                    <button id="submitBtn" onclick="submitQuery()">
+                        <span class="btn-text">发送</span>
+                        <span class="btn-loading" style="display: none;">处理中...</span>
+                    </button>
+                </div>
+            </section>
+
+            <section class="thinking-section" id="thinkingSection">
+                <h2>思考过程</h2>
+                <div class="thinking-content" id="thinkingContent">
+                    <p class="placeholder">输入问题后，这里将显示模型的思考过程...</p>
+                </div>
+            </section>
+
+            <section class="answer-section" id="answerSection">
+                <h2>回答</h2>
+                <div class="answer-content" id="answerContent">
+                    <p class="placeholder">回答将在此显示...</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div class="stats" id="stats"></div>
+        </footer>
+    </div>
+
+    <script>
+        let isProcessing = false;
+
+        async function submitQuery() {
+            if (isProcessing) return;
+
+            const queryInput = document.getElementById('queryInput');
+            const submitBtn = document.getElementById('submitBtn');
+            const thinkingContent = document.getElementById('thinkingContent');
+            const answerContent = document.getElementById('answerContent');
+            const statsDiv = document.getElementById('stats');
+            const statusText = document.querySelector('.status-text');
+
+            const query = queryInput.value.trim();
+            if (!query) return;
+
+            // Update UI to loading state
+            isProcessing = true;
+            submitBtn.disabled = true;
+            submitBtn.querySelector('.btn-text').style.display = 'none';
+            submitBtn.querySelector('.btn-loading').style.display = 'inline';
+            statusText.textContent = 'Processing...';
+            thinkingContent.innerHTML = '<p class="loading">正在处理您的查询...</p>';
+            answerContent.innerHTML = '<p class="placeholder">回答生成中...</p>';
+            statsDiv.innerHTML = '';
+
+            try {
+                const response = await fetch('/api/query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ query: query })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Display thinking process
+                    if (data.thinking) {
+                        thinkingContent.innerHTML = formatThinking(data.thinking);
+                    } else {
+                        thinkingContent.innerHTML = '<p class="placeholder">无思考过程数据</p>';
+                    }
+
+                    // Display answer
+                    if (data.answer) {
+                        answerContent.innerHTML = `<pre>${escapeHtml(data.answer)}</pre>`;
+                    } else {
+                        answerContent.innerHTML = '<p class="placeholder">未能生成回答</p>';
+                    }
+
+                    // Display stats
+                    if (data.stats) {
+                        statsDiv.innerHTML = `
+                            <span>迭代次数: ${data.stats.iterations || 0}</span>
+                            <span>执行动作: ${(data.stats.actions || []).join(', ') || '无'}</span>
+                            <span>耗时: ${data.stats.total_time || 'N/A'}</span>
+                        `;
+                    }
+
+                    statusText.textContent = 'Completed';
+                } else {
+                    thinkingContent.innerHTML = `<p class="error">错误: ${data.error || 'Unknown error'}</p>`;
+                    answerContent.innerHTML = '<p class="placeholder">处理失败</p>';
+                    statusText.textContent = 'Error';
+                }
+            } catch (error) {
+                thinkingContent.innerHTML = `<p class="error">请求失败: ${escapeHtml(error.message)}</p>`;
+                answerContent.innerHTML = '<p class="placeholder">网络错误</p>';
+                statusText.textContent = 'Error';
+            } finally {
+                isProcessing = false;
+                submitBtn.disabled = false;
+                submitBtn.querySelector('.btn-text').style.display = 'inline';
+                submitBtn.querySelector('.btn-loading').style.display = 'none';
+            }
+        }
+
+        function formatThinking(text) {
+            // Parse and format the thinking process with iteration markers
+            const lines = text.split('\n');
+            let html = '';
+            let inIteration = false;
+            let iterationNum = 0;
+
+            for (const line of lines) {
+                if (line.match(/^={10,}$/)) {
+                    // Skip separator lines
+                    continue;
+                }
+                if (line.match(/^\[迭代 \d+\]/)) {
+                    iterationNum++;
+                    inIteration = true;
+                    html += `<div class="iteration-block">
+                        <div class="iteration-header">迭代 ${iterationNum}</div>
+                        <div class="iteration-body">`;
+                } else if (line.startsWith('模型思考过程') || line.startsWith('最终回答')) {
+                    // Section headers
+                    continue;
+                } else if (inIteration && line.match(/^[模型决定|执行查询]/)) {
+                    html += `<div class="thought-line highlight">${escapeHtml(line)}</div>`;
+                } else if (inIteration && line.startsWith('搜索结果')) {
+                    html += `<div class="thought-line">${escapeHtml(line)}</div>`;
+                } else if (inIteration && line.match(/^[-=]{10,}/)) {
+                    html += `</div></div>`;
+                    inIteration = false;
+                } else if (line.trim()) {
+                    html += `<div class="thought-line">${escapeHtml(line)}</div>`;
+                }
+            }
+
+            if (inIteration) {
+                html += '</div></div>';
+            }
+
+            return html || `<pre>${escapeHtml(text)}</pre>`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Handle Enter key in textarea (Shift+Enter for new line)
+        document.getElementById('queryInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitQuery();
+            }
+        });
+    </script>
+</body>
+</html>

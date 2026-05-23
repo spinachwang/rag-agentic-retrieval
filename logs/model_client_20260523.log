@@ -1,0 +1,24 @@
+2026-05-23 18:17:28,463 - model_client - ERROR - Chat completion error: 'NoneType' object is not subscriptable
+2026-05-23 18:17:28,626 - model_client - ERROR - Chat completion error: 'NoneType' object is not subscriptable
+2026-05-23 18:17:28,771 - model_client - ERROR - Chat completion error: 'NoneType' object is not subscriptable
+2026-05-23 18:17:28,952 - model_client - ERROR - Chat completion error: 'NoneType' object is not subscriptable
+2026-05-23 18:39:08,531 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:08,531 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:08,532 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:08,532 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:08,533 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:08,534 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:47,455 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:47,456 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:47,457 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:47,457 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:47,458 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:39:47,459 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:40:50,308 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:40:50,310 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:40:50,310 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:40:50,311 - model_client - WARNING - MINIMAX_API_KEY not set, returning mock response
+2026-05-23 18:50:04,558 - model_client - WARNING - MINIMAX_API_KEY 未设置，返回模拟响应
+2026-05-23 18:50:04,559 - model_client - WARNING - MINIMAX_API_KEY 未设置，返回模拟响应
+2026-05-23 18:50:04,560 - model_client - WARNING - MINIMAX_API_KEY 未设置，返回模拟响应
+2026-05-23 18:50:04,561 - model_client - WARNING - MINIMAX_API_KEY 未设置，返回模拟响应

@@ -13,26 +13,26 @@ from src.storage.database import Database
 
 def generate_products(db: Database):
     products = [
-        ("Laptop Pro 15", "Electronics", 999.99, 50, "High-performance laptop for professionals"),
-        ("Smartphone X", "Electronics", 699.99, 100, "Latest flagship smartphone"),
-        ("Wireless Earbuds", "Electronics", 149.99, 200, "Noise-cancelling wireless earbuds"),
-        ("Smart Watch Series 5", "Electronics", 299.99, 75, "Fitness tracking smartwatch"),
-        ("Tablet Air", "Electronics", 449.99, 60, "10-inch tablet with retina display"),
-        ("Running Shoes", "Clothing", 79.99, 150, "Lightweight running shoes"),
-        ("Denim Jacket", "Clothing", 89.99, 80, "Classic denim jacket"),
-        ("Cotton T-Shirt", "Clothing", 24.99, 300, "Basic cotton t-shirt"),
-        ("Leather Belt", "Clothing", 39.99, 120, "Genuine leather belt"),
-        ("Winter Parka", "Clothing", 149.99, 40, "Insulated winter parka"),
-        ("Office Chair", "Home", 199.99, 30, "Ergonomic office chair"),
-        ("Standing Desk", "Home", 349.99, 20, "Adjustable standing desk"),
-        ("LED Desk Lamp", "Home", 49.99, 100, "Dimmable LED desk lamp"),
-        ("Bookshelf Unit", "Home", 129.99, 45, "5-tier wooden bookshelf"),
-        ("Coffee Maker", "Home", 79.99, 65, "Programmable coffee maker"),
-        ("Programming Guide", "Books", 49.99, 200, "Complete programming guide"),
-        ("Science Novel", "Books", 14.99, 150, "Bestselling science fiction novel"),
-        ("Cookbook", "Books", 29.99, 80, "International recipes cookbook"),
-        ("Dictionary", "Books", 24.99, 50, "English dictionary"),
-        ("Mystery Thriller", "Books", 12.99, 120, "Gripping mystery thriller"),
+        ("Laptop Pro 15", "电子产品", 999.99, 50, "High-performance laptop for professionals"),
+        ("Smartphone X", "电子产品", 699.99, 100, "Latest flagship smartphone"),
+        ("Wireless Earbuds", "电子产品", 149.99, 200, "Noise-cancelling wireless earbuds"),
+        ("Smart Watch Series 5", "电子产品", 299.99, 75, "Fitness tracking smartwatch"),
+        ("Tablet Air", "电子产品", 449.99, 60, "10-inch tablet with retina display"),
+        ("Running Shoes", "服装", 79.99, 150, "Lightweight running shoes"),
+        ("Denim Jacket", "服装", 89.99, 80, "Classic denim jacket"),
+        ("Cotton T-Shirt", "服装", 24.99, 300, "Basic cotton t-shirt"),
+        ("Leather Belt", "服装", 39.99, 120, "Genuine leather belt"),
+        ("Winter Parka", "服装", 149.99, 40, "Insulated winter parka"),
+        ("Office Chair", "家居", 199.99, 30, "Ergonomic office chair"),
+        ("Standing Desk", "家居", 349.99, 20, "Adjustable standing desk"),
+        ("LED Desk Lamp", "家居", 49.99, 100, "Dimmable LED desk lamp"),
+        ("Bookshelf Unit", "家居", 129.99, 45, "5-tier wooden bookshelf"),
+        ("Coffee Maker", "家居", 79.99, 65, "Programmable coffee maker"),
+        ("Programming Guide", "图书", 49.99, 200, "Complete programming guide"),
+        ("Science Novel", "图书", 14.99, 150, "Bestselling science fiction novel"),
+        ("Cookbook", "图书", 29.99, 80, "International recipes cookbook"),
+        ("Dictionary", "图书", 24.99, 50, "English dictionary"),
+        ("Mystery Thriller", "图书", 12.99, 120, "Gripping mystery thriller"),
     ]
 
     for name, category, price, stock, desc in products:
@@ -179,8 +179,8 @@ def generate_code_snippets(db: Database):
 
 
 def generate_revenue(db: Database):
-    regions = ["North", "South", "East", "West"]
-    categories = ["Electronics", "Clothing", "Home", "Books"]
+    regions = ["北方", "南方", "东方", "西方"]
+    categories = ["电子产品", "服装", "家居", "图书"]
     periods = ["2024-01", "2024-02", "2024-03", "2024-04", "2024-05", "2024-06",
                "2024-07", "2024-08", "2024-09", "2024-10", "2024-11", "2024-12"]
 
@@ -203,7 +203,7 @@ def generate_revenue(db: Database):
 
 
 def generate_sales_targets(db: Database):
-    regions = ["North", "South", "East", "West"]
+    regions = ["北方", "南方", "东方", "西方"]
     quarters = ["Q1_2024", "Q2_2024"]
 
     for region in regions:

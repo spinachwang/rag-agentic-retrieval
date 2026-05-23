@@ -1,6 +1,4 @@
-from typing import List, Dict, Any, Optional
-from enum import Enum
-from ..data_sources.base import SearchResult
+from typing import List, Dict, Any
 from ..data_sources.sqlite_source import SQLiteDataSource
 from ..data_sources.vector_source import VectorDataSource
 from ..data_sources.keyword_source import KeywordDataSource
@@ -16,25 +14,13 @@ from ..utils.logger import get_logger
 logger = get_logger("react_controller")
 
 
-class State(Enum):
-    START = "start"
-    REASONING = "reasoning"
-    DECIDE_SOURCE = "decide_source"
-    SEARCH = "search"
-    OBSERVE = "observe"
-    DECIDE_FINISH = "decide_finish"
-    FINAL_RESPONSE = "final_response"
-    END = "end"
-
-
 class ReactController:
     def __init__(self):
-        self.state = State.START
         self.query = ""
-        self.observations: List[str] = []
-        self.search_history: List[str] = []
-        self.max_iterations = MAX_ITERATIONS
         self.iteration = 0
+        self.max_iterations = MAX_ITERATIONS
+        self.observations: List[str] = []
+        self.actions_taken: List[str] = []
 
         self.data_sources = {
             "sqlite": SQLiteDataSource(),
@@ -50,11 +36,10 @@ class ReactController:
         self.prompt_builder = PromptBuilder()
 
     def reset(self):
-        self.state = State.START
         self.query = ""
-        self.observations = []
-        self.search_history = []
         self.iteration = 0
+        self.observations = []
+        self.actions_taken = []
 
     def process(self, query: str) -> str:
         self.reset()
@@ -62,123 +47,69 @@ class ReactController:
 
         logger.info(f"开始ReAct循环，查询: {query}")
 
-        while self.state != State.END and self.iteration < self.max_iterations:
+        while self.iteration < self.max_iterations:
             self.iteration += 1
-            logger.info(f"迭代 {self.iteration}, 状态: {self.state}")
+            logger.info(f"=== 迭代 {self.iteration} ===")
 
-            if self.state == State.START:
-                self.state = State.REASONING
+            # 构建消息，包含历史观察
+            messages = self.prompt_builder.build_messages(self.query, self.observations)
 
-            elif self.state == State.REASONING:
-                self._reason()
+            # 模型思考并决定动作
+            response = self.model_client.chat(messages)
 
-            elif self.state == State.DECIDE_SOURCE:
-                self._decide_source()
+            if not response:
+                logger.warning("模型无响应")
+                break
 
-            elif self.state == State.SEARCH:
-                self._execute_search()
+            logger.debug(f"模型响应: {response[:200]}...")
 
-            elif self.state == State.OBSERVE:
-                self._observe()
+            # 解析动作
+            action_info = self.model_client.parse_action(response)
+            action = action_info.get("action", "")
+            params = action_info.get("params", {})
 
-            elif self.state == State.DECIDE_FINISH:
-                self._decide_finish()
+            logger.info(f"模型决定: {action}")
 
-            elif self.state == State.FINAL_RESPONSE:
-                return self._get_final_response()
+            # 执行动作
+            if action == "finish":
+                answer = params.get("answer", "No answer provided")
+                logger.info(f"完成！迭代次数: {self.iteration}")
+                return answer
 
-        return "Max iterations reached without sufficient answer."
+            elif action.startswith("search_"):
+                self.actions_taken.append(action)
+                result = self._execute_search(action, params)
+                self.observations.append(result)
+                logger.info(f"观察添加到列表，当前共 {len(self.observations)} 条")
 
-    def _reason(self):
-        logger.info("状态: 推理中")
-        messages = self.prompt_builder.build_messages(self.query, self.observations)
-        response = self.model_client.chat(messages)
+            else:
+                logger.warning(f"未处理的动作: {action}")
 
-        logger.debug(f"模型响应: {response}")
+        return f"达到最大迭代次数 ({self.max_iterations})，未能获得足够信息。"
 
-        if response is not None and len(response) > 0:
-            self._parse_and_transition(response)
-        else:
-            logger.warning("模型无响应，转到决策完成状态")
-            self.state = State.DECIDE_FINISH
-
-    def _decide_source(self):
-        logger.info("状态: 决策数据源")
-        self.state = State.SEARCH
-
-    def _execute_search(self):
-        logger.info("状态: 搜索中")
-        if not self.search_history:
-            self.state = State.REASONING
-            return
-
-        last_action = self.search_history[-1]
-        action_info = self.model_client.parse_action(last_action)
-
-        action = action_info.get("action", "")
-        params = action_info.get("params", {})
-
+    def _execute_search(self, action: str, params: Dict[str, Any]) -> str:
         source_name = action.replace("search_", "")
         source = self.data_sources.get(source_name)
 
-        if source:
-            query = params.get("query", self.query)
-            search_params = {k: v for k, v in params.items() if k != "query"}
+        if not source:
+            return f"未知数据源: {source_name}"
 
+        query = params.get("query", self.query)
+        search_params = {k: v for k, v in params.items() if k != "query"}
+
+        try:
             results = source.search(query, search_params if search_params else None)
-
-            observation = source.format_results(results)
-            self.observations.append(observation)
-            logger.info(f"搜索结果: 找到 {len(results)} 条")
-        else:
-            self.observations.append(f"Unknown action: {action}")
-
-        self.state = State.OBSERVE
-
-    def _observe(self):
-        logger.info("状态: 观察中")
-        self.state = State.DECIDE_FINISH
-
-    def _decide_finish(self):
-        logger.info("状态: 决策完成")
-        messages = self.prompt_builder.build_update_message(self.query, self.observations[-1] if self.observations else "", self.observations)
-        response = self.model_client.chat(messages)
-
-        if response:
-            self._parse_and_transition(response)
-        else:
-            self.state = State.FINAL_RESPONSE
-
-    def _parse_and_transition(self, response: str):
-        action_info = self.model_client.parse_action(response)
-        action = action_info.get("action", "")
-        params = action_info.get("params", {})
-
-        if action == "finish":
-            self._final_answer = params.get("answer", "No answer provided")
-            self.state = State.FINAL_RESPONSE
-        elif action.startswith("search_"):
-            self.search_history.append(response)
-            self.state = State.SEARCH
-        else:
-            self.observations.append(f"Unhandled action: {action}")
-            self.state = State.REASONING
-
-    def _get_final_response(self) -> str:
-        logger.info("状态: 最终响应")
-        self.state = State.END
-
-        if hasattr(self, "_final_answer"):
-            return self._final_answer
-
-        if self.observations:
-            return f"Based on my research:\n\n" + "\n\n".join(self.observations)
-        return "I could not find enough information to answer your question."
+            formatted = source.format_results(results)
+            logger.info(f"搜索 {source_name}，找到 {len(results)} 条结果")
+            return formatted
+        except Exception as e:
+            logger.error(f"搜索错误: {e}")
+            return f"搜索错误: {str(e)}"
 
     def get_state(self) -> Dict[str, Any]:
         return {
-            "state": self.state.value,
             "iteration": self.iteration,
             "observations_count": len(self.observations),
-            "search_count": len(self.search_history)
+            "actions_count": len(self.actions_taken),
+            "actions": self.actions_taken
         }

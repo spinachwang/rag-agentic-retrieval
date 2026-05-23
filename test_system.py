@@ -44,8 +44,8 @@ def test_react_loop():
     controller = ReactController()
 
     queries = [
-        "What products do we have in the Electronics category?",
-        "Show me the revenue for the North region in 2024",
+        "有哪些电子产品？",
+        "北方的营收情况如何？",
     ]
 
     for query in queries:
